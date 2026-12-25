@@ -135,7 +135,6 @@ Set sponsor credentials directly on the target Convex deployment before running 
 
 ```bash
 npx convex env set OPENAI_API_KEY "..."
-npx convex env set OPENAI_FUTURE_MODEL "gpt-5.6-luna"
 npx convex env set FIRECRAWL_API_KEY "..."
 npx convex env set AGENTMAIL_API_KEY "..."
 npx convex env set AGENTMAIL_WEBHOOK_SECRET "..."

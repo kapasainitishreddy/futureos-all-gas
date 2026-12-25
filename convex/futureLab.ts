@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { action, env, internalMutation, internalQuery, mutation, query } from "./_generated/server";
 import { internal } from "./_generated/api";
+import { openaiText } from "./openaiText";
 
 const dayState = v.union(v.literal("done"), v.literal("partial"), v.literal("skip"));
 // Fixed to an inexpensive, broadly available API text model. Codex-only model
@@ -51,7 +52,8 @@ export const snapshot = query({
     const selected = routines.find(r=>r.active) ?? routines.at(-1) ?? null;
     if(!selected) return {routines,selected:null,stats:null,todayState:null,story:[],messages:[],research:null,inbound:[]};
     const days = await ctx.db.query("routineDays").withIndex("by_routine_and_day",q=>q.eq("routineId",selected._id)).collect();
-    const messages = await ctx.db.query("messages").withIndex("by_routine",q=>q.eq("routineId",selected._id)).order("asc").take(30);
+    // Newest 30, shown oldest first: ascending order would freeze the chat at message 30.
+    const messages = (await ctx.db.query("messages").withIndex("by_routine",q=>q.eq("routineId",selected._id)).order("desc").take(30)).reverse();
     const research = await ctx.db.query("research").withIndex("by_routine",q=>q.eq("routineId",selected._id)).order("desc").first();
     const inbound = await ctx.db.query("inboundLetters").withIndex("by_session",q=>q.eq("sessionId",sessionId)).order("desc").take(5);
     const stats=statsFor(days);
@@ -167,7 +169,7 @@ export const chat = action({
         });
         if(response.ok){
           const data:any=await response.json();
-          reply=data.output_text || data.output?.flatMap((o:any)=>o.content||[]).map((x:any)=>x.text||"").join("").trim() || "";
+          reply=openaiText(data);
           if(reply) provider="openai";
         }else{
           providerError=`OpenAI returned ${response.status}.`;
