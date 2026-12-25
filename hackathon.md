@@ -105,7 +105,7 @@ Deploy:
 
 ```bash
 npm install
-npm run deploy:hackathon
+npm run deploy
 ```
 
 Then register the AgentMail webhook as:

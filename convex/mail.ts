@@ -2,6 +2,7 @@ import { AgentMail, type OutboundId, vOutboundId } from "@agentmail/convex";
 import { v } from "convex/values";
 import { action, env, query } from "./_generated/server";
 import { components, internal } from "./_generated/api";
+import { openaiText } from "./openaiText";
 
 const agentmail = new AgentMail(components.agentmail, {
   onMessageReceived: internal.mailStore.onMessageReceived,
@@ -54,7 +55,7 @@ export const sendFutureLetter = action({
           input:JSON.stringify({name,routine:{title:c.routine.title,days:c.routine.days,dailyTarget:c.routine.dailyTarget,unit:c.routine.unit,why:c.routine.why.slice(0,160)},stats:c.stats})
         })
       });
-      if(response.ok){const data:any=await response.json();if(data.output_text){text=data.output_text;generationProvider="openai";}}
+      if(response.ok){const data:any=await response.json();const generated=openaiText(data);if(generated){text=generated;generationProvider="openai";}else generationError="OpenAI returned no text.";}
       else generationError=`OpenAI returned ${response.status}.`;
     }catch{generationError="OpenAI request failed.";}
     text=text.trim().slice(0,2_000);
